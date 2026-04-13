@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Profile - QuizApp</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #eef2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .profile-container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 450px; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border-bottom: 1px solid #ddd; }
+        th { background-color: #17a2b8; color: white; font-size: 18px;}
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .btn { display: inline-block; margin-top: 20px; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin-right: 5px;}
+        .btn-play { background: #28a745; }
+        .btn-leaderboard { background: #007bff; }
+        .btn:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+<div class="profile-container">
+    <h2>👤 My Score History</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Attempt #</th>
+                <th>Score</th>
+            </tr>
+        </thead>
+        <tbody id="profile-body">
+            <tr><td colspan="2">Loading your history...</td></tr>
+        </tbody>
+    </table>
+    <br>
+    <a href="index.html" class="btn btn-play">Take Quiz Again</a>
+    <a href="leaderboard.html" class="btn btn-leaderboard">Leaderboard</a>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $.ajax({
+            url: 'profile',
+            method: 'GET',
+            dataType: 'json',
+            success: function(data) {
+                let tbody = $('#profile-body');
+                tbody.empty(); 
+
+                if (data.length === 0) {
+                    tbody.append('<tr><td colspan="2">No attempts yet. Go take the quiz!</td></tr>');
+                } else {
+                    let totalAttempts = data.length;
+                    
+                    $.each(data, function(index, attempt) {
+                        let attemptNumber = totalAttempts - index; 
+                        
+                        tbody.append(
+                            '<tr>' +
+                            '<td>Attempt ' + attemptNumber + ' ' + (index === 0 ? '<span style="color:red; font-size:12px;">(Newest)</span>' : '') + '</td>' +
+                            '<td><strong>' + attempt.score + ' / 10</strong></td>' +
+                            '</tr>'
+                        );
+                    });
+                }
+            },
+            error: function() {
+                $('#profile-body').html('<tr><td colspan="2" style="color:red;">Please log in to view your profile.</td></tr>');
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

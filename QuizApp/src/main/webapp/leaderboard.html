@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Leaderboard - QuizApp</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #eef2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .leaderboard-container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 450px; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border-bottom: 1px solid #ddd; }
+        th { background-color: #007bff; color: white; font-size: 18px;}
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        
+        /* Styling for our navigation links so they look like buttons */
+        .btn { display: inline-block; margin-top: 20px; padding: 10px 15px; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin-right: 5px; }
+        .btn-play { background: #28a745; }
+        .btn-profile { background: #17a2b8; }
+        .btn-logout { background: #dc3545; }
+        .btn:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+
+<div class="leaderboard-container">
+    <h2>🏆 Top 10 High Scores 🏆</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Rank</th>
+                <th>Player Name</th>
+                <th>Score</th>
+            </tr>
+        </thead>
+        <tbody id="leaderboard-body">
+            <tr><td colspan="3">Loading scores...</td></tr>
+        </tbody>
+    </table>
+    <br>
+    
+    <a href="index.html" class="btn btn-play">Play Again</a>
+    <a href="profile.html" class="btn btn-profile">My Profile</a>
+    <a href="logout" class="btn btn-logout">Logout</a>
+
+</div>
+
+<script>
+    $(document).ready(function() {
+        // Fetch the data from our LeaderboardServlet
+        $.ajax({
+            url: 'leaderboard',
+            method: 'GET',
+            dataType: 'json',
+            success: function(data) {
+                let tbody = $('#leaderboard-body');
+                tbody.empty(); 
+
+                if (data.length === 0) {
+                    tbody.append('<tr><td colspan="3">No scores yet! Be the first!</td></tr>');
+                } else {
+                    // Loop through the data and create a table row for each score
+                    $.each(data, function(index, player) {
+                        let rank = index + 1;
+                        if (rank === 1) rank = "🥇 1"; 
+                        if (rank === 2) rank = "🥈 2"; 
+                        if (rank === 3) rank = "🥉 3"; 
+
+                        tbody.append(
+                            '<tr>' +
+                            '<td>' + rank + '</td>' +
+                            '<td><strong>' + player.name + '</strong></td>' +
+                            '<td>' + player.score + ' / 10</td>' +
+                            '</tr>'
+                        );
+                    });
+                }
+            },
+            error: function() {
+                $('#leaderboard-body').html('<tr><td colspan="3" style="color:red;">Error loading leaderboard.</td></tr>');
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

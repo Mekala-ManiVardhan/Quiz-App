@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Java Tech Quiz</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background-color: #eef2f5; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+        }
+        .quiz-container { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+            width: 450px; 
+        }
+        #timer {
+            color: #dc3545; 
+            text-align: right; 
+            margin-top: 0;
+            font-size: 18px;
+        }
+        .options { list-style-type: none; padding: 0; }
+        .options li { margin: 15px 0; background: #f9f9f9; padding: 10px; border-radius: 5px;}
+        .options label { cursor: pointer; padding-left: 10px; width: 100%; display: inline-block;}
+        #submit-btn { 
+            background: #28a745; color: white; border: none; padding: 12px; 
+            border-radius: 5px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold;
+            margin-top: 10px;
+        }
+        #submit-btn:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h3 id="timer">Time Left: 10:00</h3>
+    
+    <h2 id="question-text">Loading question from database...</h2>
+    
+    <ul class="options">
+        <li><input type="radio" name="option" value="A" id="optA"> <label for="optA" id="labelA">Option A</label></li>
+        <li><input type="radio" name="option" value="B" id="optB"> <label for="optB" id="labelB">Option B</label></li>
+        <li><input type="radio" name="option" value="C" id="optC"> <label for="optC" id="labelC">Option C</label></li>
+        <li><input type="radio" name="option" value="D" id="optD"> <label for="optD" id="labelD">Option D</label></li>
+    </ul>
+    
+    <button id="submit-btn">Next Question</button>
+    
+    <h2 id="score-display" style="display: none; text-align: center; color: #007bff;"></h2>
+</div>
+
+<script>
+    $(document).ready(function() {
+        // --- State Variables ---
+        let questions = []; 
+        let currentQuestionIndex = 0;
+        let score = 0;
+        
+        // --- Timer Variables (10 minutes = 600 seconds) ---
+        let timeLeft = 600; 
+        let timerInterval;
+
+        // 1. Fetch Questions when the page loads
+        $.ajax({
+            url: 'getQuestions', 
+            method: 'GET',
+            dataType: 'json',
+            success: function(data) {
+                questions = data;
+                startTimer(); // Start the clock only after questions arrive
+                loadQuestion();
+            },
+            error: function() { 
+                $('#question-text').text("Error connecting to server. Is Tomcat running?"); 
+            }
+        });
+
+        // 2. The Timer Logic
+        function startTimer() {
+            timerInterval = setInterval(function() {
+                timeLeft--;
+                let minutes = Math.floor(timeLeft / 60);
+                let seconds = timeLeft % 60;
+                
+                // Add a leading zero if seconds are under 10 (e.g., 9:05)
+                let formattedSeconds = seconds < 10 ? "0" + seconds : seconds;
+                $('#timer').text("Time Left: " + minutes + ":" + formattedSeconds);
+                
+                // What happens when time runs out
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Time's up! Submitting your current score.");
+                    finishQuiz(); 
+                }
+            }, 1000); // 1000 milliseconds = 1 second
+        }
+
+        // 3. Load the current question onto the screen
+        function loadQuestion() {
+            if (currentQuestionIndex < questions.length) {
+                let q = questions[currentQuestionIndex];
+                $('#question-text').text((currentQuestionIndex + 1) + ". " + q.question);
+                $('#labelA').text(q.optionA);
+                $('#labelB').text(q.optionB);
+                $('#labelC').text(q.optionC);
+                $('#labelD').text(q.optionD);
+                
+                // Clear the radio buttons from the previous question
+                $('input[name="option"]').prop('checked', false); 
+                
+                // If it's the very last question, change the button text to "Finish Quiz"
+                if (currentQuestionIndex === questions.length - 1) {
+                    $('#submit-btn').text("Finish Quiz");
+                    $('#submit-btn').css("background-color", "#007bff"); // Change to blue
+                }
+            } else {
+                finishQuiz();
+            }
+        }
+
+        // 4. The logic for when the quiz ends (either by finishing or running out of time)
+        function finishQuiz() {
+            clearInterval(timerInterval); // Stop the clock
+            
+            // Hide the quiz elements and show the final score
+            $('.options, #submit-btn, #question-text, #timer').hide();
+            $('#score-display').text("Quiz Finished! You scored: " + score + " out of " + questions.length).show();
+            
+            // Send the final score to the Java Backend (SubmitScoreServlet)
+            $.ajax({
+                url: 'submitScore', 
+                method: 'POST',
+                data: { score: score }, 
+                success: function() {
+                    setTimeout(function() { window.location.href = "leaderboard.html"; }, 1500);
+                },
+                error: function(xhr, status, error) { 
+                    // WE NEED THIS CRASH REPORT TO SHOW!
+                    alert("CRASH REPORT:\nStatus Code: " + xhr.status + "\nError: " + error); 
+                }
+            });
+        }
+
+        // 5. Button Click Handler
+        $('#submit-btn').click(function() {
+            // Find which radio button is checked
+            let selectedOption = $('input[name="option"]:checked').val();
+            
+            if (!selectedOption) {
+                alert("Please select an answer before continuing!");
+                return;
+            }
+
+            // Check if they got it right
+            let correctAnswer = questions[currentQuestionIndex].answer;
+            if (selectedOption === correctAnswer) { 
+                score++; 
+            }
+            
+            // Move to the next question
+            currentQuestionIndex++;
+            loadQuestion();
+        });
+    });
+</script>
+
+</body>
+</html>
